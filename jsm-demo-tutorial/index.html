@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Build a JSM AI demo site, step by step</title>
+<meta name="description" content="A step-by-step tutorial for building a Jira Service Management demo with AI triage, Assets/CMDB, a knowledge base and Rovo agents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#ececea);--mute:light-dark(#5a5a57,#a5a5a0);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#c4c4bf,#3a3a37);--acc:#ffe600;--accInk:#111}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:500;font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 14px;letter-spacing:-.01em}
+h2{font-weight:500;font-size:clamp(26px,3.2vw,36px);line-height:1.1;margin:0 0 6px}
+h3{font-size:18px;font-weight:700;margin:22px 0 6px}
+p{max-width:70ch;margin:0 0 12px}
+.lede{font-size:19px;color:var(--mute);max-width:62ch}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+.scroll{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:4px 0 2px}
+.scroll a{flex:none;text-decoration:none;border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:14px;min-height:40px;display:inline-flex;align-items:center}
+.scroll a:hover,.scroll a:focus-visible{background:var(--acc);color:var(--accInk);border-color:var(--acc);outline:none}
+/* phase track */
+.track{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:34px}
+.ph{background:var(--plane);padding:14px 12px 16px;min-height:170px;display:flex;flex-direction:column;text-decoration:none;position:relative}
+.ph b{font-size:34px;font-weight:300;line-height:1}
+.ph span{font-weight:700;font-size:15px;margin-top:auto;line-height:1.2}
+.ph small{color:var(--mute);font-size:13px;margin-top:4px}
+.ph.now{background:var(--acc);color:var(--accInk)}.ph.now small{color:#333}
+@media(max-width:900px){.track{grid-template-columns:repeat(4,minmax(0,1fr))}.ph{min-height:120px}}
+@media(max-width:460px){.track{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:30px;border-top:1px solid var(--line);padding-top:20px}
+.facts div{font-size:14px;color:var(--mute)}.facts b{display:block;font-size:26px;font-weight:500;color:var(--ink)}
+@media(max-width:700px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+section.phase{border-top:1px solid var(--line)}
+.phead{display:grid;grid-template-columns:110px minmax(0,1fr);gap:20px;align-items:start}
+.num{font-size:72px;font-weight:300;line-height:.9}
+@media(max-width:600px){.phead{grid-template-columns:1fr;gap:4px}.num{font-size:48px}}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:18px 0 0;max-width:860px}
+ol.steps>li{counter-increment:s;position:relative;padding:12px 0 12px 52px;border-bottom:1px solid var(--line)}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:12px;width:34px;height:34px;border-radius:50%;background:var(--plane);display:grid;place-items:center;font-weight:700;font-size:14px}
+ol.steps>li.human::before{background:var(--acc);color:var(--accInk)}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;background:var(--acc);color:var(--accInk);padding:1px 8px;border-radius:4px;margin-left:6px;vertical-align:2px}
+.note{background:var(--plane);padding:12px 16px;margin:16px 0 0;max-width:860px;font-size:15px}
+.note b{display:block;margin-bottom:2px}
+code{font-size:14px;background:var(--plane);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.tbl{overflow-x:auto;margin-top:14px;max-width:920px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:13.5px;color:var(--mute)}
+.todo li{margin-bottom:8px}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12.5px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+</head><body>
+<header class="band"><div class="wrap">
+  <h1>Build a JSM AI demo site, step by step</h1>
+  <p class="lede">How the Northwind Finance demo was built on Jira Service Management, in the order it has to happen. Follow it to build the same thing for your own team or a client. Steps marked in yellow need a person, because they involve a sign-in, a human check or a plan choice.</p>
+  <nav class="scroll" aria-label="Phases" id="nav"></nav>
+  <div class="track" id="track"></div>
+  <div class="facts">
+    <div><b>8 phases</b>site to videos</div>
+    <div><b>About 2 weeks</b>Dec 1 to Dec 15, 2026</div>
+    <div><b>$0 to build</b>on free plans and trials</div>
+    <div><b>6 modules</b>desk, CMDB, KB, AI, automation, demo</div>
+  </div>
+</div></header>
+
+<main id="phases"></main>
+
+<section class="band phase" id="gotchas"><div class="wrap">
+  <h2>Gotchas worth knowing before you start</h2>
+  <div class="tbl"><table class="stack"><thead><tr><th>Problem</th><th>What to do</th></tr></thead><tbody id="gt"></tbody></table></div>
+</div></section>
+
+<section class="band phase" id="left"><div class="wrap">
+  <h2>Before you finish</h2>
+  <ol class="todo">
+    <li><b>Help center AI chat.</b> The virtual service agent can be active on a portal before any chat shows on the help center. The Help center channel needs the help center moved to Atlassian's new editor first.</li>
+    <li><b>Select Free before the trial ends.</b> An unpaid trial switches the site off instead of dropping it to Free.</li>
+    <li><b>Custom domain after the trial.</b> A custom help center domain needs a paid plan, so it stops working on Free. The site stays reachable at its atlassian.net address.</li>
+  </ol>
+</div></section>
+
+<footer class="band"><div class="wrap">Built for the Northwind Finance (NWF) demo, a fictional 250-person fintech in Kuala Lumpur and Singapore. All names, tickets and devices are sample data. Last updated December 2026.</div></footer>
+
+<script>
+{
+const P=[
+{id:"site",t:"Create the site",d:"Dec 1",lede:"A separate Atlassian site keeps the demo away from any real work site.",steps:[
+["Sign in to Atlassian in Chrome. Clear the \"Let's confirm you are human\" check if it shows.",1],
+["Open the JSM sign-up page (atlassian.com/software/jira/service-management, then Try it free). A signed-in user sees \"Welcome back\" with the existing site filled in.",0],
+["Click <b>Start a new workspace</b>, type <code>nwf-demo</code> and wait for the green tick that says the name is free. Click Continue.",0],
+["The site opens at <code>nwf-demo.atlassian.net</code> on the Free plan (3 agents). Each new sign-up makes its own organization in admin.atlassian.com.",0]],
+note:["Tip","When a Chrome tab hangs on the human check, open a fresh tab at the same address."]},
+{id:"domain",t:"Custom help center domain",d:"Dec 2",lede:"Customers see help.demo.amiyn.com instead of an atlassian.net address.",steps:[
+["Custom domains need a paid plan. On the site, click <b>Upgrade</b> in the top bar, then <b>Try now</b> to start the 14-day JSM Standard trial. No card is needed.",1],
+["In admin.atlassian.com, choose the nwf-demo organization, then <b>Apps &gt; App URLs &gt; Custom domains &gt; Add custom domain</b>.",0],
+["Choose Jira Service Management, apply it to the <b>Help center</b>, and enter your help center host (here <code>help.demo.amiyn.com</code>) with the parent host (<code>demo.amiyn.com</code>) as the redirect.",0],
+["Wait about 3 minutes for status Provisioned. Atlassian then shows 4 CNAME records, two for each host name (one routing, one for the certificate).",0],
+["Find where DNS really lives. If the domain is registered in one place but its nameservers point elsewhere (here Cloudflare), the records go where the nameservers point.",0],
+["Sign in to Cloudflare and add the 4 CNAMEs with the proxy set to <b>DNS only</b> (grey cloud). Leave the existing records alone.",1],
+["Back in admin, click <b>Run validation</b>. The redirect host's certificate can take a few hours. The domain went live the same day.",0]],
+note:["Rule","Atlassian needs two subdomain levels, so demo.amiyn.com can't be the help center itself. It can only redirect to help.demo.amiyn.com."]},
+{id:"plan",t:"Premium trial",d:"Dec 3",lede:"The virtual service agent and Assets AI are Premium only.",steps:[
+["Check the trial rule on the billing page first. An unpaid trial <b>switches the product off</b>; it does not drop to Free.",0],
+["In admin, open Billing, the Service Collection plan, then <b>Change plan</b>. Pick Premium, <b>Try it free</b>. It's $0 for 30 days with no card.",1],
+["The trial runs 30 days. Set a reminder a few days before it ends to <b>Change plan &gt; Select Free</b>.",0]]},
+{id:"m1",t:"Core service desk",d:"Dec 3 to 9",lede:"Module M1: the space, forms, priorities, SLAs and queues.",steps:[
+["Create a service space from the IT service management template, company-managed. Name it NWF IT Service Desk, key <code>NWF</code>. Leave the default IT space alone.",0],
+["Add 8 request types: Report a problem, Can't log in or password reset, Request new hardware and Request software access (both with approvals), New joiner setup, Leaver offboarding, plus Normal change and Major incident for agents only.",0],
+["Group them on the portal under Get help and Request something. Name the portal IT Support.",0],
+["Add custom fields Office and AI triage summary.",0],
+["Make a priority scheme with P1 Critical to P4 Low.",0],
+["Add a business hours calendar for KL, Monday to Friday 9 to 6. Put P1 SLAs on a 24/7 calendar.",0],
+["Build the queues: All open, P1 and P2 open, SLA breaching in 1 hour, Waiting for approval, Changes awaiting CAB.",0],
+["Create the demo people: customers Aisha, Ben and Chen, and agents Priya and Daniel (added to the Service Desk Team role).",1],
+["Load the 15 demo tickets (NWF-1 to NWF-15) at their target statuses. Link NWF-14 to the major incident NWF-4. Set Daniel as approver on NWF-5 and NWF-6.",0],
+["Check the queues. Closed tickets need a resolution set or they stay in the open queues, and the P1 and P2 queue needs its priority filter.",0]]},
+{id:"m3",t:"Knowledge base",d:"Dec 9",lede:"Module M3: 12 articles the portal and the AI answer from.",steps:[
+["Add Confluence to the site and accept its terms.",1],
+["Confluence joined as Premium. Switch it to <b>Free</b> in billing before going further, so nothing is billed later.",1],
+["Give your own account the Confluence User role. Without a licence, page creation fails.",1],
+["Create the NWF IT Service Desk space and link it to the service space as its knowledge base.",0],
+["Publish the 12 articles from the seed pack, with labels (password and MFA, VPN, laptops, Teams, phishing and so on).",0],
+["Test portal search. Searching \"vpn\" should find the VPN article.",0]]},
+{id:"m2",t:"Assets and CMDB",d:"Dec 9",lede:"Module M2: tickets know which laptop and which service is affected.",steps:[
+["Give your account Assets admin.",1],
+["Create the schema NWF CMDB with 6 object types: Location, Vendor, Business service, Application, Laptop, Mobile device.",0],
+["Import the 78 objects from the seed CSVs. Laptop NWF-LT-1001 (Aisha's) is set out of warranty since June 2025.",0],
+["Add the Affected device and Affected service fields to all NWF screens and to the Report a problem and Request new hardware forms.",0],
+["Link Aisha's ticket NWF-5 to her laptop.",0]]},
+{id:"m4",t:"AI agents and automation",d:"Dec 9 to 15",lede:"Modules M4 and M5: the AI does triage, risk reviews and article drafts.",steps:[
+["Connect Automation to Rovo.",1],
+["Use the built-in <b>Request Router</b> agent for triage.",0],
+["In Rovo Studio, create <b>NWF Change Risk Reviewer</b> and <b>NWF Knowledge Author</b>. Leave \"Let this agent take actions\" off, and tell them in the prompt to answer in reply text.",0],
+["Build 8 automation flows: Major incident declared, raised, and status update; NWF AI triage; NWF Change risk review; NWF KB draft on resolve; and two NWF Out-of-warranty device flows.",0],
+["Add each \"Use agent\" step in the flow builder and click Connect for each flow. Post the answer with a comment step using <code>{{agentResponse}}</code>.",0],
+["Set up the virtual service agent with AI answers from the knowledge base, Report a problem as its default request type. Activate it. Check it answers on the IT Support portal.",1]],
+note:["Gotcha","Comment steps that post the AI answer must allow repeat comments, or reruns post nothing."]},
+{id:"test",t:"Test and record",d:"Dec 9 to 15",lede:"Module M6: prove each piece works, then capture it.",steps:[
+["NWF-16: AI triage suggests P1 and links the major incident NWF-14. The agent decides whether to accept it.",0],
+["NWF-19: the change risk review scores the database failover <b>High</b>.",0],
+["NWF-5: the out-of-warranty flow adds a \"quote a replacement\" note.",0],
+["NWF-18: resolving it makes the Knowledge Author draft an article.",0],
+["Sign in to the help center as a customer and clear its human check, so the portal can be captured.",1],
+["Record the reference videos: a screenshot at each script step, an AI voice read from the script, and captions, joined into MP4. Each video comes in an AI voice version and a captions-only version for your own voice-over.",0],
+["Six videos in all: help center, agent queue and major incident, virtual agent, automation and AI, Assets and change risk, and a full walkthrough.",0]]}
+];
+const G=[
+["Clicks do nothing or screenshots time out","Keep Chrome in front and the screen unlocked. If a tab reports zero size, open a fresh tab."],
+["Typing before a comment box opens fires Jira shortcuts","Click into the editor first, then type."],
+["Trials don't fall back to Free","Select Free yourself before the end date."],
+["Adding Confluence adds it as Premium","Switch it to Free straight away in billing."],
+["DNS records added at the registrar don't work","Check the nameservers. Here they point to Cloudflare, so records go there, set to DNS only."],
+["The legacy space automation page errors","Use the global rule list: <code>/jira/settings/automation</code>."],
+["Custom Rovo agents return nothing in flows","With actions off, the prompt must say to answer in reply text and not to use write tools."],
+["The help center asks for a separate sign-in","The custom domain has its own customer session and human check."]
+];
+document.getElementById('nav').innerHTML=P.map((p,i)=>`<a href="#${p.id}">${i+1}. ${p.t}</a>`).join('')+`<a href="#gotchas">Gotchas</a><a href="#left">Before you finish</a>`;
+document.getElementById('track').innerHTML=P.map((p,i)=>`<a class="ph${i==7?' now':''}" href="#${p.id}"><b>${i+1}</b><span>${p.t}</span><small>${p.d}</small></a>`).join('');
+document.getElementById('phases').innerHTML=P.map((p,i)=>`<section class="band phase" id="${p.id}"><div class="wrap phead"><div class="num">${i+1}</div><div><h2>${p.t}</h2><p class="lede">${p.lede} <span style="white-space:nowrap">${p.d}.</span></p><ol class="steps">${p.steps.map(s=>`<li class="${s[1]?'human':''}">${s[0]}${s[1]?'<span class="tag">You</span>':''}</li>`).join('')}</ol>${p.note?`<div class="note"><b>${p.note[0]}</b>${p.note[1]}</div>`:''}</div></div></section>`).join('');
+document.getElementById('gt').innerHTML=G.map(g=>`<tr><td>${g[0]}</td><td>${g[1]}</td></tr>`).join('');
+}
+</script>
+</body></html>
